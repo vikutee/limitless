@@ -4,6 +4,17 @@ Viktorija Jukneviciute's ("Vic") coaching site, live at https://ourlimitlessmind
 Static HTML/CSS/JS with no build step. Payhip (https://my.ourlimitlessmindset.com) handles checkout,
 customer accounts, course delivery, the 1:1 membership, payment plans and VAT.
 
+## The owner
+
+Vic (Viktorija) runs the business and isn't technical: use plain words, one step at a time, and ask for a
+screenshot when a screen is unclear. Her guides are private Claude artifacts, readable only in the owner's
+Claude account:
+
+- Start here: running Limitless Mindset (a Claude Doc): https://claude.ai/artifact/GnUuvd4CAP88CC8qgdpr6B
+  Keep its status table and to-do list current whenever something gets done or changes.
+- Payhip setup kit: https://claude.ai/artifact/K4E3n3YNPxpEZ7pesymtaB
+- Launch plan (background): https://claude.ai/artifact/P1vtz5BQHdan7NgHk146K6
+
 ## Layout
 
 - `site/` is everything served. Vercel project `limitless-mindset` (team `limitless-mind-set`, Pro) uses
@@ -20,7 +31,9 @@ customer accounts, course delivery, the 1:1 membership, payment plans and VAT.
 
 1. Branch from `main` as `claude/<topic>`. Never push to `main` directly.
 2. Commit, push, open a pull request. Wait for the Site check workflow and the Vercel preview.
-3. Squash-merge. Vercel deploys `main` to production automatically.
+3. Squash-merge. Once the Vercel project is connected to GitHub, Vercel deploys `main` to production by itself.
+   Until then (the project's `link` is null), run `python3 scripts/deploy_vercel.py` after merging: it puts
+   `site/` from origin/main live through the API (`--dry-run` checks access first).
 4. `.github/workflows/cleanup-merged-branches.yml` deletes the merged branch; a weekly sweep catches leftovers.
 5. Check production through the Vercel API (deployment READY and aliased to ourlimitlessmindset.com).
    The cloud environment's proxy adds the Vercel credential for api.vercel.com: never put a token in a
