@@ -28,6 +28,13 @@ customer accounts, course delivery, the 1:1 membership, payment plans and VAT.
 6. Do the work in the main conversation; the owner doesn't want extra sessions in the app's list. In-chat
    helpers (the Agent tool) are fine. If you ever start a separate session, archive it once its work is merged.
 
+## Integrations
+
+- The Vercel (api.vercel.com) and Payhip (payhip.com) API keys are network secrets on the cloud environment.
+  The proxy adds them to requests, so never put a key in a command, file or commit.
+- The Payhip API reads the key from the `payhip-api-key` header. It covers only coupons (`/api/v2/coupons`:
+  list, get, create) and license keys. Products, prices, pages and settings are changed in the Payhip dashboard.
+
 ## Rules
 
 - The repository is public: no secrets, tokens, private emails or customer data.
