@@ -1,0 +1,79 @@
+# Keeps the repository tidy: a branch is deleted as soon as its pull request
+# is merged, and a weekly sweep removes any merged branch that was missed.
+# Branches with open pull requests, unmerged work or new commits are kept.
+name: Clean up merged branches
+
+on:
+  pull_request:
+    types: [closed]
+  schedule:
+    - cron: "23 4 * * 1" # Mondays, 04:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  delete-merged-branch:
+    name: Delete the merged branch
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ "$BRANCH" = "$DEFAULT_BRANCH" ]; then
+            echo "Not deleting the default branch."
+            exit 0
+          fi
+          if gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH" --silent 2> error.txt; then
+            echo "Deleted $BRANCH"
+          elif grep -q "Reference does not exist" error.txt; then
+            echo "$BRANCH was already deleted"
+          else
+            cat error.txt
+            exit 1
+          fi
+
+  sweep:
+    name: Delete leftover merged branches
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sweep
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          cd "$RUNNER_TEMP"
+          default=$(gh api "repos/$repo" --jq .default_branch)
+          gh api --paginate "repos/$repo/branches?per_page=100" \
+            --jq '.[] | [.name, .commit.sha, (.protected | tostring)] | @tsv' > branches.tsv
+          gh api --paginate "repos/$repo/pulls?state=open&per_page=100" \
+            --jq '.[].head.ref' > open.txt
+          gh api --paginate "repos/$repo/pulls?state=closed&per_page=100" \
+            --jq '.[] | select(.merged_at != null and .head.repo.full_name == env.GITHUB_REPOSITORY) | [.head.ref, .head.sha] | @tsv' > merged.tsv
+          deleted=0
+          while IFS=$'\t' read -r name tip protected; do
+            [ "$name" = "$default" ] && continue
+            [ "$protected" = "true" ] && continue
+            grep -qxF -- "$name" open.txt && continue
+            # Only delete when this exact commit was merged through a pull request.
+            if grep -qxF -- "$name"$'\t'"$tip" merged.tsv; then
+              if gh api -X DELETE "repos/$repo/git/refs/heads/$name" --silent; then
+                echo "Deleted $name"
+                deleted=$((deleted + 1))
+              else
+                echo "::warning::Could not delete $name"
+              fi
+            fi
+          done < branches.tsv
+          echo "Deleted $deleted merged branch(es)."
