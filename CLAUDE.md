@@ -30,12 +30,11 @@ Claude account:
 ## Shipping changes
 
 1. Branch from `main` as `claude/<topic>`. Never push to `main` directly.
-2. Commit, push, open a pull request. Wait for the Site check workflow (and the Vercel preview when `site/` changed).
+2. Commit, push, open a pull request. Wait for the Site check workflow and the Vercel preview.
 3. Squash-merge. The Vercel project has been connected to GitHub since 16 December 2026 (production branch `main`):
-   a merge that changes `site/` goes live by itself, and a pull request that changes `site/` gets a private preview.
-   Vercel skips the build when nothing under `site/` changed. If the project's `link` is ever null again, run
-   `python3 scripts/deploy_vercel.py` after merging: it puts `site/` from origin/main live through the API
-   (`--dry-run` checks access first).
+   every pull request gets a private preview, and every merge to `main` goes live by itself. If the project's
+   `link` is ever null again, run `python3 scripts/deploy_vercel.py` after merging: it puts `site/` from
+   origin/main live through the API (`--dry-run` checks access first).
 4. `.github/workflows/cleanup-merged-branches.yml` deletes the merged branch; a weekly sweep catches leftovers.
 5. Check production through the Vercel API (deployment READY and aliased to ourlimitlessmindset.com).
    The cloud environment's proxy adds the Vercel credential for api.vercel.com: never put a token in a
